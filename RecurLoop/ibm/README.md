@@ -11,6 +11,7 @@ included library: `quantum.rl` simulates and `qasm.rl` compiles.
 | `generate_qasm.rl` | Compiles the circuits to `.qasm` files with the `qasm.rl` library |
 | `*.qasm` | The generated OpenQASM 3 programs |
 | `check_noise.py` | Runs on noise models of IBM processors, no account needed |
+| `check_aqt.py` | Runs on the noisy simulator of AQT trapped-ion computers (PIAST-Q) |
 | `run_ibm.py` | Runs on a real IBM processor |
 | `common.py` | Loading and scoring shared by both scripts |
 | `requirements.txt` | Python packages |
@@ -341,6 +342,43 @@ What this shows:
   largest gap of all the circuits. The QFT circuits have the most two-qubit
   gates (9) and are the deepest, so the difference between the old
   calibration in the model and the processor's state today adds up the most.
+
+## AQT trapped-ion simulator (PIAST-Q)
+
+PIAST-Q at PCSS in Poznan is a 20-qubit trapped-ion computer made by AQT.
+Every pair of ions can be entangled directly, and the native gates are RZ, R
+and RXX. PCSS recommends testing circuits on the noisy offline simulator from
+`qiskit-aqt-provider` first. `check_aqt.py` runs all circuits on it:
+
+```bash
+python3 check_aqt.py
+```
+
+The simulator's noise model is simple: depolarizing error of 0.3% on R and 1%
+on RXX, with no measurement error or decoherence. Results from 18 December
+2026, 4000 runs of each circuit:
+
+| Algorithm | AQT simulator | IBM hardware | RXX gates | Native operations |
+|---|---:|---:|---:|---:|
+| Teleportation, deferred measurement | 96.9% | 96.4% | 4 | 25 |
+| Superdense coding, average | 97.1% | 96.8% | 2 | 11-13 |
+| CHSH game | S = 2.77 | S = 2.70 | 1 | 8-11 |
+| QFT, reading a number from phases, average | 93.5% | 90.5% | 3 | 21-22 |
+| Grover, 2 qubits, average | 97.8% | not run yet | 2 | 16 |
+| Grover, 3 qubits, average | 72.3% | not run yet | 20 | 106-111 |
+
+- **The dynamic `teleportation` circuit is skipped.** PIAST-Q measures all
+  qubits once at the end and has no conditional operations.
+- **The `control` circuit gives 100% and is not in the table.** The compiler
+  removes the preparation and its undoing entirely, and the model has no
+  measurement error.
+- **Fewer two-qubit gates on 3 qubits.** With all-to-all connections the QFT
+  needs 3 RXX gates instead of 9 CZ on `ibm_fez`, and 3-qubit Grover 20 RXX
+  instead of 37. On 2 qubits the connections make no difference.
+- **3-qubit Grover is still the hardest circuit.** About 110 native operations
+  at 1% error per RXX give 72%, against 94.5% ideally and 12.5% by guessing.
+  The Fez noise model gave 83% with 37 two-qubit gates, so the result depends
+  on the gate errors, not only on their number.
 
 ## Account and limits
 

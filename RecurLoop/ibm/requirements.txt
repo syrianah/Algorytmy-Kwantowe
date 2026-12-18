@@ -2,3 +2,4 @@ qiskit>=2.0
 qiskit-qasm3-import
 qiskit-aer
 qiskit-ibm-runtime
+qiskit-aqt-provider
